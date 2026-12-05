@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import kittytunewebsite.generated.resources.Res
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.withTimeoutOrNull
 
 internal class LocaleBundle(
     val chrome: AppChromeStrings,
@@ -34,8 +35,10 @@ internal suspend fun ensureLocaleLoaded(locale: WebLocale): LocaleBundle {
     val def = CompletableDeferred<LocaleBundle>()
     inFlight[locale] = def
     val bundle = try {
-        val raw = Res.readBytes("files/i18n/${locale.code.lowercase()}.json").decodeToString()
-        parseLocaleBundle(raw)
+        val raw = withTimeoutOrNull(4000L) {
+            Res.readBytes("files/i18n/${locale.code.lowercase()}.json").decodeToString()
+        }
+        if (raw != null) parseLocaleBundle(raw) else EnglishBundle
     } catch (_: Throwable) {
         EnglishBundle
     } finally {

@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>KittyTune · Open-source music player</title>
-    <link rel="preconnect" href="https://broker.emqx.io" crossorigin>
-    <link rel="preconnect" href="https://broker.hivemq.com" crossorigin>
+    <link rel="preload" as="script" href="KittyTuneWebsite.js">
+    <link rel="preload" as="fetch" crossorigin href="composeResources/kittytunewebsite.generated.resources/font/google_sans_flex.ttf">
     <script>
         window.addEventListener('error', function(e) {
             if (e && e.message && e.message.includes('RootNodeOwner is already disposed')) {
@@ -447,6 +447,10 @@
             var earlyCode = extractCodeFromUrl(savedRedirect) ||
                 extractCodeFromUrl(window.location.pathname + window.location.search + window.location.hash);
             if (earlyCode) {
+                ['https://broker.emqx.io', 'https://broker.hivemq.com'].forEach(function(u) {
+                    var l = document.createElement('link'); l.rel = 'preconnect'; l.href = u; l.crossOrigin = 'anonymous';
+                    document.head.appendChild(l);
+                });
                 window.__ktEarlyRelay = window.__ktStartRelay(earlyCode);
             }
         })();
@@ -466,12 +470,23 @@
         #kt-root { position: fixed; inset: 0; }
         #kt-splash {
             position: fixed; inset: 0; z-index: 10;
-            display: flex; align-items: center; justify-content: center;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+            padding: 24px; text-align: center;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+            color: #e3e3ff;
             background: var(--kt-bg, #0c0e14);
             transition: opacity 420ms cubic-bezier(.2,0,0,1);
         }
         #kt-splash.gone { opacity: 0; pointer-events: none; }
         #kt-splash canvas { width: 96px; height: 96px; }
+        #kt-splash-msg { max-width: 420px; font-size: 14px; line-height: 1.5; opacity: 0.85; }
+        #kt-splash-msg a { color: #8dabff; text-decoration: none; font-weight: 600; }
+        #kt-splash-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 4px; }
+        #kt-splash-actions a, #kt-splash-actions button {
+            padding: 10px 18px; border-radius: 999px; border: 0; font-size: 14px; font-weight: 600;
+            cursor: pointer; text-decoration: none; background: #8dabff; color: #00296f;
+        }
+        #kt-splash-actions a.sec { background: rgba(141,171,255,0.16); color: #e3e3ff; }
     </style>
 </head>
 <body>
@@ -548,7 +563,7 @@
             if (cv.transferControlToOffscreen && window.Worker && window.Blob) {
                 var src = loader.toString() + ';onmessage=function(e){var stop=false;onmessage=function(){stop=true};' +
                     'loader(e.data.M,e.data.fg,e.data.cv,function(){return performance.now()},' +
-                    'function(f){requestAnimationFrame?requestAnimationFrame(f):setTimeout(f,16)},function(){return !stop});};';
+                    'function(f){typeof requestAnimationFrame==="function"?requestAnimationFrame(f):setTimeout(f,16)},function(){return !stop});};';
                 var w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
                 var off = cv.transferControlToOffscreen();
                 w.postMessage({ M: M, fg: fg, cv: off }, [off]);
@@ -558,7 +573,58 @@
         } catch (e) { started = false; }
         if (!started) {
             loader(M, fg, cv, function () { return performance.now(); }, function (f) { requestAnimationFrame(f); },
-                function () { return !!document.getElementById('kt-splash'); });
+                function () { return !!document.getElementById('kt-splash') && !window.__ktBootFailed; });
+        }
+        window.__ktBooted = false;
+        window.__ktBootFailed = false;
+        function showBootFallback(compat) {
+            if (window.__ktBooted || window.__ktBootFailed) return;
+            window.__ktBootFailed = true;
+            try { if (window.__ktLoaderWorker) window.__ktLoaderWorker.terminate(); } catch (e) {}
+            var splash = document.getElementById('kt-splash');
+            if (!splash) return;
+            var title = compat ? 'Browser not supported' : 'Could not load KittyTune';
+            var desc = compat
+                ? 'This interactive site requires WebAssembly GC (Safari 18.2+ / iOS 18.2+, Chrome 119+, or Firefox 120+).'
+                : 'Failed to initialize the web app. Try reloading, or download KittyTune directly below.';
+            splash.innerHTML =
+                '<div style="font-size:22px;font-weight:800">' + title + '</div>' +
+                '<div id="kt-splash-msg">' + desc + '</div>' +
+                '<div id="kt-splash-actions">' +
+                '<a href="https://github.com/alan7383/kittytune/releases/latest">Android APK</a>' +
+                '<a class="sec" href="https://github.com/alan7383/KittyTuneDesktop/releases/latest">Desktop</a>' +
+                '<button onclick="location.reload()">Retry</button>' +
+                '</div>';
+        }
+        function isFatalBootError(err) {
+            var msg = String((err && (err.message || err.reason || err)) || '').toLowerCase();
+            return msg.indexOf('webassembly') !== -1 || msg.indexOf('compileerror') !== -1 ||
+                msg.indexOf('wasm') !== -1 || msg.indexOf('supported js engine') !== -1;
+        }
+        if (typeof WebAssembly !== 'object') {
+            showBootFallback(true);
+        } else {
+            window.addEventListener('error', function(e) {
+                if (!window.__ktBooted && (isFatalBootError(e) || (e && e.filename && e.filename.indexOf('KittyTuneWebsite.js') !== -1))) {
+                    showBootFallback(isFatalBootError(e));
+                }
+            });
+            window.addEventListener('unhandledrejection', function(e) {
+                if (!window.__ktBooted && isFatalBootError(e && e.reason)) {
+                    showBootFallback(true);
+                }
+            });
+            setTimeout(function() {
+                if (window.__ktBooted || window.__ktBootFailed) return;
+                var splash = document.getElementById('kt-splash');
+                if (!splash || document.getElementById('kt-splash-msg')) return;
+                var hint = document.createElement('div');
+                hint.id = 'kt-splash-msg';
+                hint.innerHTML = 'Taking longer than expected… Requires Safari 18.2+ (Wasm GC). ' +
+                    '<a href="https://github.com/alan7383/kittytune/releases/latest">Android</a> · ' +
+                    '<a href="https://github.com/alan7383/KittyTuneDesktop/releases/latest">Desktop</a>';
+                splash.appendChild(hint);
+            }, 12000);
         }
         // Nothing may scroll the fixed root (focus or DOM overlays used to shift the page sideways).
         function pin() { if (document.documentElement.scrollLeft || document.documentElement.scrollTop) document.documentElement.scrollTo(0, 0); if (document.body.scrollLeft || document.body.scrollTop) document.body.scrollTo(0, 0); }

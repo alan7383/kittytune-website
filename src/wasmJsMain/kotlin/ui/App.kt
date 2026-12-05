@@ -118,7 +118,7 @@ private fun storageSet(key: String, value: String) { runCatching { kotlinx.brows
 private fun systemPrefersDark(): Boolean = js("(function(){ try { return !window.matchMedia || window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return true; } })()")
 
 private fun hideHtmlSplash() {
-    js("(function(){ try { var s = document.getElementById('kt-splash'); if (s) { s.classList.add('gone'); setTimeout(function(){ try { if (window.__ktLoaderWorker) window.__ktLoaderWorker.terminate(); } catch (e) {} if (s.parentNode) s.parentNode.removeChild(s); }, 600); } } catch (e) {} })()")
+    js("(function(){ try { window.__ktBooted = true; var s = document.getElementById('kt-splash'); if (s) { s.classList.add('gone'); setTimeout(function(){ try { if (window.__ktLoaderWorker) window.__ktLoaderWorker.terminate(); } catch (e) {} if (s.parentNode) s.parentNode.removeChild(s); }, 600); } } catch (e) {} })()")
 }
 
 private class ThemeReveal {
@@ -285,10 +285,10 @@ fun App() {
                 var last = androidx.compose.runtime.withFrameNanos { it }
                 val start = last
                 var calm = 0
-                val budget = if (activeTogetherCode == null) 2_500_000_000L else 600_000_000L
-                while (calm < 8 && last - start < budget) {
+                val budget = if (activeTogetherCode == null) 900_000_000L else 400_000_000L
+                while (calm < 4 && last - start < budget) {
                     androidx.compose.runtime.withFrameNanos { now ->
-                        if (now - last < 22_000_000L) calm++ else calm = 0
+                        if (now - last < 38_000_000L) calm++ else calm = 0
                         last = now
                     }
                 }
