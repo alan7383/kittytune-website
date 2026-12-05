@@ -27,8 +27,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
+import com.alananasss.kittytunewebsite.ui.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -155,6 +154,7 @@ fun App() {
     LaunchedEffect(currentLocale) {
         persistWebLocale(currentLocale)
         kotlinx.browser.document.documentElement?.setAttribute("lang", currentLocale.code)
+        ensureLocaleLoaded(currentLocale)
     }
     LaunchedEffect(selectedColor) { storageSet(KEY_COLOR, selectedColor.name) }
     LaunchedEffect(selectedStyle) { storageSet(KEY_STYLE, selectedStyle.first) }
@@ -271,7 +271,12 @@ fun App() {
         LocalThemeController provides controller,
         LocalNavigate provides navigate,
     ) {
-        KittyTuneWebTheme(seedColor = selectedColor.color, paletteStyle = selectedStyle.second, isDark = isDark) {
+        KittyTuneWebTheme(
+            seedColor = selectedColor.color,
+            paletteStyle = selectedStyle.second,
+            isDark = isDark,
+            ready = isLocaleLoaded(currentLocale),
+        ) {
             val cs = MaterialTheme.colorScheme
             // The HTML splash (the same M3 LoadingIndicator, drawn before the app downloads) stays up
             // until the first frames have settled: fonts, first composition and image decodes all
@@ -411,7 +416,14 @@ fun App() {
                             currentLocale = currentLocale,
                             title = strings.languagePanelTitle,
                             closeLabel = strings.closeA11y,
-                            onSelectLocale = { l -> if (l != currentLocale) withReveal { currentLocale = l; showLanguagePanel = false } else showLanguagePanel = false },
+                            onSelectLocale = { l ->
+                                if (l != currentLocale) {
+                                    revealScope.launch {
+                                        ensureLocaleLoaded(l)
+                                        withReveal { currentLocale = l; showLanguagePanel = false }
+                                    }
+                                } else showLanguagePanel = false
+                            },
                             onClose = { showLanguagePanel = false }
                         )
                     }

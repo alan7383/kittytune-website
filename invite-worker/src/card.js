@@ -27,7 +27,6 @@ export const SHAPES = {
 
 const SITE = 'https://alan7383.github.io/kittytune-website/';
 const FONT = SITE + 'composeResources/kittytunewebsite.generated.resources/font/google_sans_flex.ttf';
-const NUNITO = SITE + 'composeResources/kittytunewebsite.generated.resources/font/nunito.ttf';
 
 const ICONS = {
   play: 'M8 5.14v13.72a1 1 0 0 0 1.52.85l10.9-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z',
@@ -92,11 +91,10 @@ export function cardHtml({
   const heading = title || 'Waiting for a track';
   const size = titleSize(heading);
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><style>
-@font-face { font-family: 'GSF'; src: url('${FONT}') format('truetype'); font-weight: 1 1000; font-stretch: 25% 151%; }
-@font-face { font-family: 'Nunito'; src: url('${NUNITO}') format('truetype'); font-weight: 200 1000; }
+@font-face { font-family: 'GSF'; src: url('${FONT}') format('truetype'); font-weight: 400 900; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { width: 1200px; height: 630px; overflow: hidden; background: ${M3.surface}; color: ${M3.onSurface};
-  font-family: 'GSF', 'Nunito', 'Noto Sans', 'Noto Sans CJK JP', sans-serif; font-variation-settings: 'ROND' 100, 'opsz' 18; position: relative; }
+  font-family: 'GSF', 'Noto Sans', 'Noto Sans CJK JP', sans-serif; font-variation-settings: 'ROND' 100, 'opsz' 18; position: relative; }
 .left { position: absolute; left: 72px; top: 0; bottom: 0; width: 620px; display: flex; flex-direction: column; justify-content: center; gap: 26px; }
 .eyebrow { align-self: flex-start; display: flex; align-items: center; gap: 10px; max-width: 100%; height: 48px; padding: 0 20px 0 9px; border-radius: 24px;
   background: ${M3.secondaryContainer}; color: ${M3.onSecondaryContainer}; font-size: 20px; font-weight: 700; }

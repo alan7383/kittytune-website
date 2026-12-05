@@ -24,15 +24,13 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.PlayArrow
+import com.alananasss.kittytunewebsite.ui.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -44,8 +42,11 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.PaintingStyle
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -57,7 +58,6 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -67,17 +67,12 @@ import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.graphics.shapes.circle
 import androidx.graphics.shapes.star
-import com.alananasss.kittytunewebsite.ui.kit.LocalDemoActive
 import com.alananasss.kittytunewebsite.ui.kit.rememberClock
 import com.alananasss.kittytunewebsite.ui.site
-import io.github.alexzhirkevich.compottie.Compottie
-import io.github.alexzhirkevich.compottie.LottieCompositionSpec
-import io.github.alexzhirkevich.compottie.dynamic.rememberLottieDynamicProperties
-import io.github.alexzhirkevich.compottie.rememberLottieComposition
-import io.github.alexzhirkevich.compottie.rememberLottiePainter
 import kittytunewebsite.generated.resources.Res
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.max
 import kotlin.math.min
 
 private val EmphasizedDecelerate: Easing = CubicBezierEasing(0.1f, 0.7f, 0.1f, 1f)
@@ -222,30 +217,57 @@ private fun SearchingBarsIcon(color: Color, modifier: Modifier) {
     }
 }
 
-/** The app's `background_animation.json`, re-tinted to the theme, blooming 1→5× when listening. */
+/** The app's `background_animation.json` rendered natively in Compose, blooming 1→5× when listening. */
 @Composable
 private fun BlobBackground(active: Boolean, modifier: Modifier) {
     val cs = MaterialTheme.colorScheme
-    val json by produceState<String?>(null) { value = runCatching { Res.readBytes("files/lottie/background_animation.json").decodeToString() }.getOrNull() }
-    val j = json ?: return
-    val composition by rememberLottieComposition { LottieCompositionSpec.JsonString(j) }
+    val clock = rememberClock()
     val scale = remember { Animatable(1f) }
     LaunchedEffect(active) { if (active) scale.animateTo(5f, tween(1000, easing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f))) else scale.snapTo(1f) }
     val primary = cs.primary
     val secondary = cs.secondary
     val tertiary = cs.tertiary
-    val dyn = rememberLottieDynamicProperties(primary, secondary, tertiary) {
-        shapeLayer(".primary") { fill("Fill 1") { color { _ -> primary }; opacity { _ -> 0.95f } } }
-        shapeLayer(".secondary") { fill("Fill 1") { color { _ -> secondary }; opacity { _ -> 0.95f } } }
-        shapeLayer(".tertiary") { fill("Fill 1") { color { _ -> tertiary }; opacity { _ -> 0.90f } } }
+    val paint = remember {
+        Paint().apply {
+            isAntiAlias = true
+            style = PaintingStyle.Fill
+            blendMode = BlendMode.Hardlight
+        }
     }
-    val painter = rememberLottiePainter(
-        composition = composition,
-        dynamicProperties = dyn,
-        iterations = Compottie.IterateForever,
-        isPlaying = LocalDemoActive.current,
+    val posBuf = remember { FloatArray(2) }
+    Box(
+        modifier
+            .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
+            .drawBehind {
+                val frame = (clock.value * BLOB_FPS) % BLOB_FRAMES
+                val cropScale = max(size.width / BLOB_STAGE_W, size.height / BLOB_STAGE_H)
+                translate(
+                    size.center.x - (BLOB_STAGE_W * 0.5f) * cropScale,
+                    size.center.y - (BLOB_STAGE_H * 0.5f) * cropScale,
+                ) {
+                    scale(cropScale, cropScale, pivot = Offset.Zero) {
+                        for (layer in BlobLayers) {
+                            val baseColor = when (layer.slot) {
+                                BlobSlot.PRIMARY -> primary
+                                BlobSlot.SECONDARY -> secondary
+                                BlobSlot.TERTIARY -> tertiary
+                            }
+                            eval2(layer.pT, layer.pX, layer.pY, frame, posBuf)
+                            val rot = eval1(layer.rT, layer.rV, frame)
+                            paint.color = baseColor.copy(alpha = layer.alpha)
+                            paint.pathEffect = layer.cornerEffect
+                            translate(posBuf[0], posBuf[1]) {
+                                rotate(rot, pivot = Offset.Zero) {
+                                    scale(layer.scale, layer.scale, pivot = Offset.Zero) {
+                                        drawContext.canvas.drawPath(layer.path, paint)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
     )
-    Image(painter, null, contentScale = ContentScale.Crop, modifier = modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value })
 }
 
 /** The AGSL simplex-noise glow at the bottom of the screen (SkSL runs it unchanged). */

@@ -46,7 +46,7 @@ class TmpInviteBannerRender {
     private fun flex(tag: String, rond: Float, opsz: Float) = FontFamily(
         listOf(FontWeight.W400, FontWeight.W500, FontWeight.W600, FontWeight.W700, FontWeight.W800, FontWeight.W900).map { w ->
             Font("GSF-$tag-${w.weight}", fontBytes, w, variationSettings = FontVariation.Settings(
-                FontVariation.weight(w.weight), FontVariation.width(100f),
+                FontVariation.weight(w.weight),
                 FontVariation.Setting("ROND", rond), FontVariation.Setting("opsz", opsz)))
         })
 

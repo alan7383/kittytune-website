@@ -42,8 +42,7 @@ Nothing on this site is a screenshot pretending to be interactive. Every card is
 - [Kotlin](https://kotlinlang.org) 2.4 targeting **WebAssembly** (`wasmJs`)
 - [Compose Multiplatform](https://www.jetbrains.com/compose-multiplatform/) 1.12 with **Material 3** (expressive APIs)
 - [MaterialKolor](https://github.com/jordond/MaterialKolor) for dynamic color schemes
-- [Compottie](https://github.com/alexzhirkevich/compottie) for Lottie animations
-- Google Sans Flex (variable) with Nunito as the Cyrillic fallback
+- KittyTune Flex (variable, Latin & Cyrillic)
 
 ## Getting started
 
@@ -76,7 +75,8 @@ src/wasmJsMain/
 │       ├── DownloadPage.kt      Downloads and changelog (GitHub Releases API)
 │       ├── ListenAlongPage.kt   Together invite page
 │       ├── TogetherWebRelay.kt  Encrypted relay client
-│       ├── WebStrings*.kt       Localized copy, one file per language
+│       ├── WebStrings*.kt       English copy & string models
+│       ├── WebI18nLoader.kt     Lazy JSON translation loader
 │       ├── demos/               Interactive demos (player, lyrics, audio FX, globe, ...)
 │       ├── kit/                 Shared components: shapes, motion, layout helpers
 │       ├── lyrics/              Karaoke engine and live lyrics loader
@@ -112,13 +112,13 @@ Every push to `master` builds the production bundle and publishes it to GitHub P
 
 Issues and pull requests are welcome. For bugs in the apps themselves, please use the [Android](https://github.com/alan7383/kittytune/issues) or [Desktop](https://github.com/alan7383/KittyTuneDesktop/issues) repositories.
 
-Translations live in `src/wasmJsMain/kotlin/ui/WebStrings*.kt`: copy the English defaults from `WebStringsSite.kt` and override what you translate.
+Translations live in `src/wasmJsMain/composeResources/files/i18n/<lang>.json` (loaded on demand), with English defaults in `src/wasmJsMain/kotlin/ui/WebStrings*.kt`.
 
 ## Credits
 
 - Album artwork shown in the demos belongs to the respective artists on SoundCloud.
 - Synced lyrics are fetched live from [LRCLIB](https://lrclib.net) and are not stored in this repository.
-- Nunito is licensed under the SIL Open Font License (see `composeResources/font/NUNITO_OFL_LICENSE`).
+- KittyTune Flex is licensed under the SIL Open Font License (see `composeResources/files/OFL-KittyTuneFlex.txt`).
 
 ## License
 

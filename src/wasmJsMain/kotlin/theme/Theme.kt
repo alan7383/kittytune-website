@@ -52,7 +52,7 @@ private val weights = listOf(
 )
 
 @OptIn(ExperimentalTextApi::class)
-private fun flexFamily(bytes: ByteArray, tag: String, rond: Float, width: Float, opsz: Float, ws: List<FontWeight> = weights) =
+private fun flexFamily(bytes: ByteArray, tag: String, rond: Float, opsz: Float, ws: List<FontWeight> = weights) =
     FontFamily(
         ws.map { fw ->
             Font(
@@ -61,7 +61,6 @@ private fun flexFamily(bytes: ByteArray, tag: String, rond: Float, width: Float,
                 weight = fw,
                 variationSettings = FontVariation.Settings(
                     FontVariation.weight(fw.weight),
-                    FontVariation.width(width),
                     FontVariation.Setting("ROND", rond),
                     FontVariation.Setting("opsz", opsz),
                 )
@@ -116,6 +115,7 @@ fun KittyTuneWebTheme(
     seedColor: Color = Color(0xFF1A6DFF),
     paletteStyle: PaletteStyle = PaletteStyle.Vibrant,
     isDark: Boolean = true,
+    ready: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val rawScheme = androidx.compose.runtime.remember(seedColor, isDark, paletteStyle) { kittyScheme(seedColor, isDark, paletteStyle) }
@@ -127,51 +127,35 @@ fun KittyTuneWebTheme(
         value = runCatching { Res.readBytes("font/google_sans_flex.ttf") }.getOrNull()
         if (value == null) fontLoadFailed = true
     }
-    // Google Sans Flex has no Cyrillic; Nunito (rounded, variable) fills those glyphs so Russian
-    // never waits on Compose's lazy Noto download from fonts.gstatic.com.
-    val fallbackBytes by produceState<ByteArray?>(null) {
-        value = runCatching { Res.readBytes("font/nunito.ttf") }.getOrNull() ?: ByteArray(0)
-    }
-    val fallbackFamily = remember(fallbackBytes) {
-        val b = fallbackBytes
-        if (b == null || b.isEmpty()) null
-        else FontFamily(
-            weights.map { fw ->
-                Font(
-                    identity = "Nunito-${fw.weight}",
-                    data = b,
-                    weight = fw,
-                    variationSettings = FontVariation.Settings(FontVariation.weight(fw.weight)),
-                )
-            }
-        )
-    }
 
     val fonts = remember(fontBytes) {
         val bytes = fontBytes ?: return@remember null
         KittyFonts(
-            display = flexFamily(bytes, "display", rond = 100f, width = 100f, opsz = 72f, ws = listOf(FontWeight.W700, FontWeight.W800, FontWeight.W900)),
-            rounded = flexFamily(bytes, "rounded", rond = 100f, width = 100f, opsz = 18f),
-            text = flexFamily(bytes, "text", rond = 0f, width = 100f, opsz = 14f, ws = listOf(FontWeight.W400, FontWeight.W500, FontWeight.W600, FontWeight.W700)),
+            display = flexFamily(bytes, "display", rond = 100f, opsz = 72f, ws = listOf(FontWeight.W700, FontWeight.W800, FontWeight.W900)),
+            rounded = flexFamily(bytes, "rounded", rond = 100f, opsz = 18f),
+            text = flexFamily(bytes, "text", rond = 0f, opsz = 14f, ws = listOf(FontWeight.W400, FontWeight.W500, FontWeight.W600, FontWeight.W700)),
         )
     }
     // Text laid out before every variable instance is registered keeps tofu glyphs (non-Latin
     // scripts) in its cached paragraphs, so nothing is composed until all instances are preloaded.
     val resolver = androidx.compose.ui.platform.LocalFontFamilyResolver.current
-    val fontsReady by produceState(false, fonts, fallbackBytes) {
+    val fontsReady by produceState(false, fonts) {
         val f = fonts
-        if (f == null || fallbackBytes == null) {
+        if (f == null) {
             value = false
         } else {
-            // One typeface per frame: parsing ~19 variable-font instances in a single task froze the
-            // page (and the splash) for ~800 ms. Spread out, each frame stays short; preloading the
-            // full families afterwards only hits the cache.
-            val families = listOfNotNull(fallbackFamily, f.display, f.rounded, f.text)
+            // Budgeted per-frame preloading (~8 ms/frame) keeps the splash responsive without
+            // artificially stalling a full frame per typeface instance.
+            val families = listOf(f.display, f.rounded, f.text)
+            var frameStart = kotlin.time.TimeSource.Monotonic.markNow()
             for (family in families) {
-                val fonts = (family as? androidx.compose.ui.text.font.FontListFontFamily)?.fonts ?: continue
-                for (font in fonts) {
+                val familyFonts = (family as? androidx.compose.ui.text.font.FontListFontFamily)?.fonts ?: continue
+                for (font in familyFonts) {
                     runCatching { resolver.preload(FontFamily(font)) }
-                    androidx.compose.runtime.withFrameNanos { }
+                    if (frameStart.elapsedNow().inWholeMilliseconds >= 8L) {
+                        androidx.compose.runtime.withFrameNanos { }
+                        frameStart = kotlin.time.TimeSource.Monotonic.markNow()
+                    }
                 }
             }
             runCatching { families.forEach { resolver.preload(it) } }
@@ -201,7 +185,7 @@ fun KittyTuneWebTheme(
             motionScheme = MotionScheme.expressive(),
             typography = typography,
         ) {
-            if (fontsReady || fontBytes == null && fontLoadFailed) content()
+            if ((fontsReady || fontBytes == null && fontLoadFailed) && ready) content()
             else androidx.compose.foundation.layout.Box(
                 androidx.compose.ui.Modifier.fillMaxSize().background(colorScheme.surface)
             )

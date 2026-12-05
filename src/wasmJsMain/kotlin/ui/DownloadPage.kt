@@ -5,9 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Lightbulb
-import androidx.compose.material.icons.rounded.FolderOpen
+import com.alananasss.kittytunewebsite.ui.icons.Icons
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,17 +31,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.HelpOutline
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonGroupDefaults
 import com.alananasss.kittytunewebsite.ui.kit.springyPress
@@ -931,7 +919,7 @@ private fun LinuxDistroDialog(
                     }
                     Spacer(Modifier.weight(1f))
                     FilledTonalIconButton(onClick = onDismiss, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(44.dp)) {
-                        Icon(androidx.compose.material.icons.Icons.Rounded.Close, s.close, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Rounded.Close, s.close, modifier = Modifier.size(20.dp))
                     }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1052,7 +1040,7 @@ private fun LinuxDistroDialog(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.Top
                     ) {
-                        Icon(androidx.compose.material.icons.Icons.Rounded.Lightbulb, null, tint = cs.onTertiaryContainer, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Rounded.Lightbulb, null, tint = cs.onTertiaryContainer, modifier = Modifier.size(20.dp))
                         Text(distro.tip, style = MaterialTheme.typography.bodyMedium, color = cs.onTertiaryContainer)
                     }
                 }
@@ -1071,7 +1059,7 @@ private fun LinuxDistroDialog(
 private fun RunFromDownloadsHint(text: String) {
     val cs = MaterialTheme.colorScheme
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(start = 4.dp)) {
-        Icon(androidx.compose.material.icons.Icons.Rounded.FolderOpen, null, tint = cs.primary, modifier = Modifier.size(18.dp))
+        Icon(Icons.Rounded.FolderOpen, null, tint = cs.primary, modifier = Modifier.size(18.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
     }
 }
